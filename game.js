@@ -93,7 +93,7 @@ const newSeed = () => 1000 + Math.floor(Math.random() * 98999);
 const crew = n => `<span class="crew" aria-hidden="true">${Array.from({length: n}, (_, i) => svg(face(i))).join("")}</span>`;
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = {pin: "M12 21s-7-6.500-7-11.500a7 7 0 0 1 14 0C19 14.500 12 21 12 21zM12 7.500v4M10 9.500h4", pen: "M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500", no: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.700 5.700l12.600 12.600", undo: "M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3", bulb: "M9 18h6M10 21h4M8.500 15C5 12 5.500 3.500 12 3.500S19 12 15.500 15z", neu: "M19 8a8 8 0 1 0 1 6M20 3.500V8.500h-5"};
-let fresh = -1;
+let fresh = -1, warn = "";
 function home() {
   const d = day(), pl = dailyPl(d), lv = dailyLv(d), done = S.solved["d" + d], c = S.cur, running = c && !c.done;
   const cnt = l => Object.values(S.solved).filter(x => x[0] === l).length;
@@ -150,10 +150,10 @@ function game() {
   return `<div class="top"><div class="back">${scene(c.pl, "", false)}</div><div class="bar"><button class="link" data-do="home"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg>Fälle</button><div><b>${L.n}</b><span>${LVN[c.lv]}, ${c.daily ? "Fall des Tages" : "Fall " + c.seed}</span></div><span id="clock">${mmss(c.secs)}</span></div>
   ${board()}</div>
   <div class="tray" style="grid-template-columns:repeat(${p.n},minmax(0,1fr))">${p.sol.map((_, i) => `<button data-p="${i}" class="${(isV(i) ? vc >= 0 && vc != null : c.place[i] != null) ? "in" : ""}" aria-pressed="${sel === i}" aria-label="${nm(i)}${c.place[i] != null ? ", platziert" : ""}">${svg(fc(i))}</button>`).join("")}</div>
-  <div class="say" style="--x:${(sel + .5) / p.n * 100}%" aria-live="polite"><b>${isV(sel) ? L.v[0] : nm(sel)}</b> <span class="soft">${isV(sel) ? "Opfer, " + L.v[1] : L.who[sel]}</span>${isV(sel) ? `<p>${found}.</p><p class="soft">Das Opfer lag auf dem letzten freien Feld, allein mit dem Mörder.</p>` : says(sel).map(t => `<p>„${t}“</p>`).join("")}</div>
+  <div class="say" style="--x:${(sel + .5) / p.n * 100}%" aria-live="polite"><b>${isV(sel) ? L.v[0] : nm(sel)}</b> <span class="soft">${isV(sel) ? "Opfer, " + L.v[1] : L.who[sel]}</span>${isV(sel) ? `<p>${found}.</p><p class="soft">Das Opfer lag auf dem letzten freien Feld, allein mit dem Mörder.</p>` : says(sel).map(t => `<p>„${t}“</p>`).join("")}${warn || vc === -1 ? `<p class="warn">${warn || "Für das Opfer bleibt kein freies Feld. Mindestens eine Person steht falsch."}</p>` : ""}</div>
   ${c.done ? `<button class="main" data-do="home" style="margin-top:12px">Fall gelöst, zurück zu den Fällen</button>` : `<div class="seg">${["Platzieren", "Notiz", "Sperren"].map((x, i) => `<button data-mode="${i}" aria-pressed="${mode === i}">${ic([IC.pin, IC.pen, IC.no][i])}${x}</button>`).join("")}</div>
   <div class="acts"><button data-do="undo" ${hist.length ? "" : "disabled"}>${ic(IC.undo)}Zurück</button><button data-do="hint">${ic(IC.bulb)}Tipp</button><button data-do="reset">${ic(IC.neu)}Neu</button></div>
-  <button class="main" data-do="accuse" ${all ? "" : "disabled"}>${all ? "Mörder benennen" : `Noch ${p.n - 1 - Object.keys(c.place).length} zu platzieren`}</button>`}
+  <button class="main" data-do="accuse" ${all && vc !== -1 ? "" : "disabled"}>${vc === -1 ? "Kein Platz fürs Opfer" : all ? "Mörder benennen" : `Noch ${p.n - 1 - Object.keys(c.place).length} zu platzieren`}</button>`}
   <div class="cap">Alle Aussagen</div><div class="grp">${p.sol.slice(0, -1).map((_, i) => `<button class="cell who ${c.place[i] != null ? "done" : ""}" data-p="${i}">${svg(face(i))}<span>${nm(i)}<small>${says(i).join(" ")}</small></span></button>`).join("")}</div>
   <div class="grp" style="margin-top:22px"><label class="cell" style="font-size:17px;font-weight:400"><span>Belegte Reihen und Spalten markieren</span><input type="checkbox" class="sw" id="dots" ${S.dots ? "checked" : ""}></label></div>
   <div class="cap">Der Fall</div><div class="grp"><div class="cell"><span>${L.s[c.story]} Der Mörder war mit dem Opfer allein im Raum.</span></div></div>`;
@@ -164,7 +164,7 @@ function draw() {
   document.body.classList.toggle("play", view === "game"); $("tabs").hidden = view === "game";
   $("app").innerHTML = view === "game" ? game() : [home, file, help][tab]();
   for (const b of $("tabs").children) b.setAttribute("aria-pressed", +b.dataset.tab === tab);
-  fresh = -1;
+  fresh = -1; warn = "";
   if (sx && $("pl")) $("pl").scrollLeft = sx;
   if (f) document.querySelector(`[data-c="${f}"]`)?.focus({preventScroll: true});
 }
@@ -177,6 +177,12 @@ function tap(c) {
   const g = S.cur; if (g.done || (mode === 0 && isV(sel))) return;
   const on = Object.keys(g.place).find(k => g.place[k] === c);
   if (on != null && (mode !== 0 || +on !== sel)) { sel = +on; return draw(); }
+  if (mode === 0 && on == null) {
+    // Je Reihe und Spalte nur eine Person, damit am Ende genau ein Feld fürs Opfer bleibt
+    const n = P().n, other = Object.keys(g.place).filter(k => +k !== sel);
+    const r = other.find(k => Math.floor(g.place[k] / n) === Math.floor(c / n)), s = other.find(k => g.place[k] % n === c % n);
+    if (r != null || s != null) { warn = `Hier geht es nicht: ${[r != null && `In dieser Reihe steht schon ${nm(r)}`, s != null && `${r != null ? "in" : "In"} dieser Spalte steht schon ${nm(s)}`].filter(Boolean).join(", ")}.`; return draw(); }
+  }
   keep();
   if (mode === 0) { if (on != null) delete g.place[sel]; else put(sel, c); }
   else if (mode === 1) { const a = g.n[c] || []; g.n[c] = a.includes(sel) ? a.filter(q => q !== sel) : [...a, sel].sort(); g.x = g.x.filter(i => i !== c); }
