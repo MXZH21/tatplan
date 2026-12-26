@@ -1,5 +1,6 @@
 {
 const $ = i => document.getElementById(i);
+const VERSION = "1.5", VERSION_DATE = "26. Dezember 2026"; // bei jedem Update erhöhen
 const LVN = ["Leicht", "Mittel", "Schwer", "Meister"], LVT = ["4 Verdächtige", "5 Verdächtige", "6 Verdächtige", "7 Verdächtige"];
 const pad = x => String(x).padStart(2, "0"), day = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const mmss = s => s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
@@ -117,7 +118,8 @@ const help = () => `<h1>So geht’s</h1>
   <div class="rule">${mini([[1, 0]], `<g transform="translate(5 5) scale(.9)">${OBJ.pflanze[1]}</g>`)}<h2>Alle sagen die Wahrheit</h2><p>Tippe auf eine Person, um ihre Aussage zu lesen. „Direkt neben“ heißt: darüber, darunter, links oder rechts, und im selben Raum. „Am Rand“ meint die äußeren Felder des Plans.</p></div>
   <div class="rule">${mini([[1, 3], [8, 0], [3, 8]])}<h2>Das Opfer liegt auf dem letzten Feld</h2><p>Vom Opfer gibt es keine Aussage. Stehen alle Verdächtigen, bleibt nur noch eine Reihe und eine Spalte frei. Wo sie sich treffen, lag das Opfer.</p></div>
   <div class="rule"><h2>Wer ist der Mörder?</h2><p>Der Mörder war mit dem Opfer allein im selben Raum. Im Bild oben ist es Doro. Schau nach, wer im Raum des Opfers steht, und benenne die Person.</p></div>
-  <div class="rule"><h2>Notizen helfen</h2><p>Mit „Notiz“ merkst du dir mögliche Personen auf einem Feld, mit „Sperren“ streichst du es durch. Jeder Fall ist ohne Raten lösbar. Der Tipp zeigt dir den nächsten Schritt mit Begründung.</p></div>`;
+  <div class="rule"><h2>Notizen helfen</h2><p>Mit „Notiz“ merkst du dir mögliche Personen auf einem Feld, mit „Sperren“ streichst du es durch. Jeder Fall ist ohne Raten lösbar. Der Tipp zeigt dir den nächsten Schritt mit Begründung.</p></div>
+  <p class="ver">Tatplan, Version ${VERSION}<br>${VERSION_DATE}</p>`;
 
 function board() {
   const p = P(), c = S.cur, n = p.n, L = PL(), at = {}; for (const k in c.place) at[c.place[k]] = +k;
